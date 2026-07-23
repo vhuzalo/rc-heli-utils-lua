@@ -33,6 +33,35 @@ local state = {
 
 local showMain, showAngle, showProfile, showAbout, showSaveAngle, showMessage
 
+local function supportedDisplay()
+  return (LCD_W == 800 and LCD_H == 480)
+    or (LCD_W == 480 and LCD_H == 320)
+    or (LCD_W == 480 and LCD_H == 272)
+end
+
+local function compactDisplay()
+  return LCD_W == 480 and (LCD_H == 320 or LCD_H == 272)
+end
+
+local function scaleCoordinate(value, scale)
+  return math.floor(value * scale + 0.5)
+end
+
+local function adaptChildren(children)
+  if LCD_W >= 800 then return end
+  local scale = LCD_W / 800
+  for _, child in ipairs(children) do
+    if child.x then child.x = scaleCoordinate(child.x, scale) end
+    if child.y then child.y = scaleCoordinate(child.y, scale) end
+    if child.w then child.w = scaleCoordinate(child.w, scale) end
+    if child.h then
+      child.h = scaleCoordinate(child.h, scale)
+      if compactDisplay() and child.type == "button" and child.h < 40 then child.h = 40 end
+      if compactDisplay() and (child.type == "choice" or child.type == "numberEdit") and child.h < 34 then child.h = 34 end
+    end
+  end
+end
+
 local function cloneArray(source)
   local result = {}
   for index, value in ipairs(source or {}) do result[index] = value end
@@ -103,7 +132,8 @@ end
 local function headerProfile()
   return function()
     local name = profileDisplayName()
-    if #name > 45 then name = string.sub(name, 1, 44) .. "~" end
+    local limit = compactDisplay() and 28 or 45
+    if #name > limit then name = string.sub(name, 1, limit - 1) .. "~" end
     return name
   end
 end
@@ -136,6 +166,7 @@ local function page(title, children, back)
       type = "label", x = 25, y = 5, w = 730, text = title, font = MIDSIZE or 0,
     })
   end
+  adaptChildren(children)
   lvgl.clear()
   lvgl.build({ {
     type = "page",
@@ -209,8 +240,8 @@ end
 
 local function showUnsupported()
   local children = {}
-  addLabel(children, 70, 70, "Radiomaster TX16S MK3 required", 660, MIDSIZE or 0)
-  addLabel(children, 70, 130, "Expected display: 800 x 480", 660)
+  addLabel(children, 70, 70, "Unsupported display resolution", 660, MIDSIZE or 0)
+  addLabel(children, 70, 130, "Supported: 800x480, 480x320, 480x272", 660)
   addLabel(children, 70, 180, "Detected: " .. LCD_W .. " x " .. LCD_H, 660)
   children[#children + 1] = {
     type = "button", x = 320, y = 270, w = 160, h = 40, text = "Exit",
@@ -499,8 +530,8 @@ showAbout = function()
   local children = {}
   addLabel(children, 40, 35, "RC Heli Utils", 700, DBLSIZE or 0)
   addLabel(children, 40, 100, "Version " .. state.version, 700, MIDSIZE or 0)
-  addLabel(children, 40, 155, "Target: Radiomaster TX16S MK3", 700)
-  addLabel(children, 40, 205, "Display: 800 x 480 touch / EdgeTX 2.12+", 700)
+  addLabel(children, 40, 155, "Radio: TX15 / TX16S MK1, MK2 or MK3", 700)
+  addLabel(children, 40, 205, "Display: " .. LCD_W .. " x " .. LCD_H .. " touch / EdgeTX 2.12+", 700)
   addLabel(children, 40, 255, "Loaded presets: " .. #state.presets, 700)
   addLabel(children, 40, 305, "MIT License", 700)
   page("About", children, showMain)
@@ -541,7 +572,7 @@ end
 
 local function init()
   local warning = initData()
-  if LCD_W ~= 800 or LCD_H ~= 480 then showUnsupported(); return end
+  if not supportedDisplay() then showUnsupported(); return end
   if warning then showMessage("Data warning", warning, showMain) else showMain() end
 end
 

@@ -13,13 +13,17 @@ RC Heli Utils is an EdgeTX Lua TOOL for common RC helicopter setup calculations.
 - 35 built-in helicopter presets from Align, Gaui, Goosky, SAB, Tron, and XLPower
 - Editable preset tail limits that can seed future profiles
 - Native LVGL touch interface modeled after Rotorflight's EdgeTX tools
-- Large touch controls designed specifically for the Radiomaster TX16S MK3
+- Responsive touch controls for the Radiomaster TX15 and TX16S family
 
 ## Compatibility
 
-The current target is the **Radiomaster TX16S MK3**, its **800x480 touch display**, and **EdgeTX 2.12 or newer** with Lua enabled. The interface uses EdgeTX's native LVGL controls.
+The supported radios are the **Radiomaster TX15** and **TX16S MK1, MK2, and MK3**, running **EdgeTX 2.12 or newer** with Lua enabled. The interface uses EdgeTX's native LVGL controls and adapts to these displays:
 
-Other radios, OpenTX, and EdgeTX versions older than 2.12 are not currently supported. Support for additional radios can be added later without changing the calculation and persistence modules.
+- TX16S MK1 and MK2: 480x272
+- TX15: 480x320
+- TX16S MK3: 800x480
+
+Other radios, OpenTX, and EdgeTX versions older than 2.12 are not currently supported.
 
 ## Install from a release
 
@@ -74,7 +78,7 @@ The TOOL identifies the active model through `model.getInfo().filename`, with th
 - tail CW and CCW limits;
 - transmission type and Z1-Z7 tooth counts.
 
-The native LVGL top bar uses one line with the current page at the left and the saved profile at the right. Preset-based profiles show the preset's display name; manual profiles show the active EdgeTX model name. It displays `<no profile>` until a profile has been persisted for the active model.
+The native LVGL top bar keeps `RC Heli Utils` on the first line and the saved profile name, left aligned, on the second line. The current screen title appears below the top bar. Preset-based profiles show the preset's display name; manual profiles show the active EdgeTX model name. It displays `<no profile>` until a profile has been persisted for the active model.
 
 Open `Edit Profile`, change values, and select `Save Profile` to write them to the SD card. Unsaved profile edits are discarded when leaving the screen.
 
@@ -161,7 +165,7 @@ The workflow rejects tags that do not match `VERSION`.
 
 ```text
 sdcard/SCRIPTS/TOOLS/RCHELI.lua       EdgeTX TOOL entry point
-sdcard/SCRIPTS/RCHELI/                TX16S MK3 LVGL application and built-in data
+sdcard/SCRIPTS/RCHELI/                Responsive color-radio LVGL application and built-in data
 scripts/deploy.sh                      Safe local SD-card deployment
 scripts/package.sh                     Reproducible release packaging
 tests/                                 Domain, UI smoke, and script tests

@@ -25,8 +25,8 @@ lvgl = {
     currentPage = layout[1]
     for _, child in ipairs(currentPage.children or {}) do
       assert(allowedTypes[child.type], "unsupported LVGL child type: " .. tostring(child.type))
-      if child.x then assert(child.x >= 0 and child.x <= 800, "child x outside TX16S MK3 display") end
-      if child.w then assert(child.w > 0 and (child.x or 0) + child.w <= 800, "child width outside display") end
+      if child.x then assert(child.x >= 0 and child.x <= LCD_W, "child x outside display") end
+      if child.w then assert(child.w > 0 and (child.x or 0) + child.w <= LCD_W, "child width outside display") end
     end
   end,
 }
@@ -103,10 +103,25 @@ local savedHeader = subtitle()
 assert(savedHeader == expectedPresetName,
   "saved preset profile name was not shown in the top bar")
 
-LCD_W, LCD_H = 480, 272
+for _, resolution in ipairs({ { 480, 272 }, { 480, 320 } }) do
+  LCD_W, LCD_H = resolution[1], resolution[2]
+  local compactApp = assert(loadfile("sdcard/SCRIPTS/RCHELI/app.lua"))()
+  compactApp.init()
+  assert(title() == "RC Heli Utils", "compact color radio was not accepted")
+  assert(#currentPage.children == 3, "compact main page should contain three buttons")
+  assert(findChild("button", "Blade Angle").h >= 40, "compact touch target is too short")
+  findChild("button", "Blade Angle").press()
+  assert(findChild("label", "Blade Angle"), "compact angle screen did not open")
+  currentPage.back()
+  findChild("button", "Profile").press()
+  assert(findChild("label", "Edit Profile"), "compact profile screen did not open")
+  assert(findChild("choice").h >= 34, "compact profile control is too short")
+end
+
+LCD_W, LCD_H = 320, 240
 local incompatibleApp = assert(loadfile("sdcard/SCRIPTS/RCHELI/app.lua"))()
 incompatibleApp.init()
-assert(findChild("label", "Unsupported radio"), "non-800x480 radio was not rejected")
+assert(findChild("label", "Unsupported radio"), "unsupported resolution was not rejected")
 
 assert(next(writes) ~= nil, "first launch did not create the editable preset catalog")
-print("TX16S MK3 LVGL touch UI smoke tests passed")
+print("TX15 and TX16S MK1/MK2/MK3 LVGL touch UI smoke tests passed")
