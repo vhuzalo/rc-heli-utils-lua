@@ -23,7 +23,9 @@ function M.read(path)
     chunks[#chunks + 1] = data
   end
   io.close(file)
-  return table.concat(chunks)
+  local content = ""
+  for index = 1, #chunks do content = content .. chunks[index] end
+  return content
 end
 
 function M.write(path, content)

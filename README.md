@@ -12,18 +12,25 @@ RC Heli Utils is an EdgeTX Lua TOOL for common RC helicopter setup calculations.
 - Metric and imperial units
 - 35 built-in helicopter presets from Align, Gaui, Goosky, SAB, Tron, and XLPower
 - Editable preset tail limits that can seed future profiles
-- Native LVGL touch interface modeled after Rotorflight's EdgeTX tools
+- Native LVGL touch interface modeled after Rotorflight's EdgeTX tools on color radios
+- Encoder- and key-driven monochrome interface for the Taranis X9D+ 2019
 - Responsive touch controls for the Radiomaster TX15 and TX16S family
 
 ## Compatibility
 
-The supported radios are the **Radiomaster TX15** and **TX16S MK1, MK2, and MK3**, running **EdgeTX 2.12 or newer** with Lua enabled. The interface uses EdgeTX's native LVGL controls and adapts to these displays:
+The application requires **EdgeTX 2.11 or newer** with Lua enabled. The TX16S MK3 requires EdgeTX 2.12 or newer because that is the first stable EdgeTX series supporting that radio.
+
+The color interface uses EdgeTX's native LVGL controls and adapts to these displays:
 
 - TX16S MK1 and MK2: 480x272
 - TX15: 480x320
 - TX16S MK3: 800x480
 
-Other radios, OpenTX, and EdgeTX versions older than 2.12 are not currently supported.
+The monochrome interface currently supports:
+
+- FrSky Taranis X9D+ 2019: 212x64, controlled with the encoder, `ENT`, and `RTN`
+
+Other radios, OpenTX, and EdgeTX versions older than 2.11 are not currently supported.
 
 ## Install from a release
 
@@ -38,7 +45,15 @@ Existing `profiles.dat` and `presets.dat` files are not included in release arch
 
 ## Deploy from a source checkout
 
-The deployment helper accepts the mounted EdgeTX SD-card root explicitly:
+Connect the radio in USB storage mode and run:
+
+```bash
+./scripts/deploy.sh
+```
+
+The deployment helper searches common Linux and macOS mount locations and automatically uses the mounted volume containing the EdgeTX `SCRIPTS` directory. If more than one candidate is found, it stops and asks for an explicit path.
+
+You can still provide the mounted EdgeTX SD-card root explicitly:
 
 ```bash
 ./scripts/deploy.sh /media/user/EDGETX
@@ -53,7 +68,7 @@ On macOS, a typical command is:
 Preview the copy without changing the card:
 
 ```bash
-./scripts/deploy.sh --dry-run /media/user/EDGETX
+./scripts/deploy.sh --dry-run
 ```
 
 The script validates the destination, refuses unsafe paths, copies only the application source, and preserves saved profiles and the editable preset catalog.
@@ -68,6 +83,14 @@ The script validates the destination, refuses unsafe paths, copies only the appl
 
 The physical rotary encoder remains usable through EdgeTX's native LVGL focus handling.
 
+On the Taranis X9D+ 2019:
+
+- rotate the encoder to move through fields;
+- press `ENT` to activate an action or start editing a field;
+- rotate while editing to change the value;
+- press `ENT` again to finish editing;
+- press `RTN` to cancel editing or return to the previous screen.
+
 ## Profiles
 
 The TOOL identifies the active model through `model.getInfo().filename`, with the displayed model name as a fallback. Each model receives its own profile containing:
@@ -78,7 +101,7 @@ The TOOL identifies the active model through `model.getInfo().filename`, with th
 - tail CW and CCW limits;
 - transmission type and Z1-Z7 tooth counts.
 
-The native LVGL top bar keeps `RC Heli Utils` on the first line and the saved profile name, left aligned, on the second line. The current screen title appears below the top bar. Preset-based profiles show the preset's display name; manual profiles show the active EdgeTX model name. It displays `<no profile>` until a profile has been persisted for the active model.
+On color radios, the native LVGL top bar keeps `RC Heli Utils` on the first line and the saved profile name, left aligned, on the second line. The current screen title appears below the top bar. The monochrome header shows the same application and profile information in a compact form. Preset-based profiles show the preset's display name; manual profiles show the active EdgeTX model name. It displays `<no profile>` until a profile has been persisted for the active model.
 
 Open `Edit Profile`, change values, and select `Save Profile` to write them to the SD card. Unsaved profile edits are discarded when leaving the screen.
 
@@ -142,6 +165,7 @@ Run the test suite with Lua 5.2:
 find sdcard -name '*.lua' -print0 | xargs -0 -n1 luac5.2 -p
 lua5.2 tests/test_runner.lua
 lua5.2 tests/ui_smoke.lua
+lua5.2 tests/bw_ui_smoke.lua
 ./tests/test_scripts.sh
 ```
 
@@ -150,7 +174,11 @@ Regenerate the Lua preset catalog from the companion mobile app's JSON export:
 ```bash
 python3 tools/generate_presets.py path/to/model_presets.json \
   sdcard/SCRIPTS/RCHELI/presets/defaults.lua
+lua5.2 tools/split_presets.lua sdcard/SCRIPTS/RCHELI/presets/defaults.lua \
+  sdcard/SCRIPTS/RCHELI/presets 5
 ```
+
+The split `bw1.lua` through `bw7.lua` modules contain the same catalog in smaller chunks to reduce peak compilation memory on monochrome radios.
 
 ## Creating a release
 
@@ -165,7 +193,10 @@ The workflow rejects tags that do not match `VERSION`.
 
 ```text
 sdcard/SCRIPTS/TOOLS/RCHELI.lua       EdgeTX TOOL entry point
-sdcard/SCRIPTS/RCHELI/                Responsive color-radio LVGL application and built-in data
+sdcard/SCRIPTS/RCHELI/tool.lua        Color/monochrome one-time script selector
+sdcard/SCRIPTS/RCHELI/app.lua         Responsive color-radio LVGL interface
+sdcard/SCRIPTS/RCHELI/bw_app.lua      Taranis X9D+ 2019 monochrome interface
+sdcard/SCRIPTS/RCHELI/lib/            Shared calculations, persistence, and catalog modules
 scripts/deploy.sh                      Safe local SD-card deployment
 scripts/package.sh                     Reproducible release packaging
 tests/                                 Domain, UI smoke, and script tests

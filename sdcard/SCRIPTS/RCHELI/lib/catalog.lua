@@ -43,11 +43,19 @@ function M.merge(defaults, savedById)
     end
   end
 
-  table.sort(merged, function(left, right)
-    local leftName = (left.brand or "") .. " " .. (left.model or "") .. " " .. (left.variant or "")
-    local rightName = (right.brand or "") .. " " .. (right.model or "") .. " " .. (right.variant or "")
-    return leftName < rightName
-  end)
+  for index = 2, #merged do
+    local value = merged[index]
+    local valueName = (value.brand or "") .. " " .. (value.model or "") .. " " .. (value.variant or "")
+    local position = index - 1
+    while position >= 1 do
+      local previous = merged[position]
+      local previousName = (previous.brand or "") .. " " .. (previous.model or "") .. " " .. (previous.variant or "")
+      if previousName <= valueName then break end
+      merged[position + 1] = previous
+      position = position - 1
+    end
+    merged[position + 1] = value
+  end
   return merged
 end
 

@@ -36,6 +36,9 @@ jobs:
       - name: Run TX15 and TX16S LVGL UI smoke tests
         run: lua5.2 tests/ui_smoke.lua
 
+      - name: Run Taranis X9D+ 2019 monochrome UI smoke tests
+        run: lua5.2 tests/bw_ui_smoke.lua
+
       - name: Test deploy and packaging scripts
         run: ./tests/test_scripts.sh
 

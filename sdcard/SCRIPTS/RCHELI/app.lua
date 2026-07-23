@@ -162,9 +162,10 @@ local function page(title, children, back)
     for _, child in ipairs(children) do
       if child.y then child.y = child.y + 42 end
     end
-    table.insert(children, 1, {
+    for index = #children, 1, -1 do children[index + 1] = children[index] end
+    children[1] = {
       type = "label", x = 25, y = 5, w = 730, text = title, font = MIDSIZE or 0,
-    })
+    }
   end
   adaptChildren(children)
   lvgl.clear()
@@ -325,16 +326,9 @@ showAngle = function(reset)
     return string.format("%.2f deg", resultAngle)
   end, 470, MIDSIZE or 0)
 
-  children[#children + 1] = {
-    type = "button", x = 565, y = 330, w = 190, h = 40, text = "Use profile values",
-    press = function()
-      data.bladeLengthMm = data.rotor == "main" and (state.profile.mainBladeLengthMm or 0) or (state.profile.tailBladeLengthMm or 0)
-      showAngle(false)
-    end,
-  }
   if data.rotor == "tail" then
     children[#children + 1] = {
-      type = "button", x = 365, y = 330, w = 180, h = 40, text = "Save Tail Angle",
+      type = "button", x = 575, y = 330, w = 180, h = 40, text = "Save Tail Angle",
       press = function()
         local resultAngle, _, err = angleResult()
         if err then showMessage("Invalid result", err, function() showAngle(false) end); return end
@@ -531,7 +525,7 @@ showAbout = function()
   addLabel(children, 40, 35, "RC Heli Utils", 700, DBLSIZE or 0)
   addLabel(children, 40, 100, "Version " .. state.version, 700, MIDSIZE or 0)
   addLabel(children, 40, 155, "Radio: TX15 / TX16S MK1, MK2 or MK3", 700)
-  addLabel(children, 40, 205, "Display: " .. LCD_W .. " x " .. LCD_H .. " touch / EdgeTX 2.12+", 700)
+  addLabel(children, 40, 205, "Display: " .. LCD_W .. " x " .. LCD_H .. " touch / EdgeTX 2.11+", 700)
   addLabel(children, 40, 255, "Loaded presets: " .. #state.presets, 700)
   addLabel(children, 40, 305, "MIT License", 700)
   page("About", children, showMain)

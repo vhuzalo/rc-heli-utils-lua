@@ -1,5 +1,26 @@
 local M = {}
 
+local function join(values, separator)
+  local result = ""
+  for index = 1, #values do
+    if index > 1 then result = result .. separator end
+    result = result .. values[index]
+  end
+  return result
+end
+
+local function sortStrings(values)
+  for index = 2, #values do
+    local value = values[index]
+    local position = index - 1
+    while position >= 1 and values[position] > value do
+      values[position + 1] = values[position]
+      position = position - 1
+    end
+    values[position + 1] = value
+  end
+end
+
 local function encode(value)
   if value == nil then return "" end
   local encoded = string.gsub(tostring(value), "%%", "%%25")
@@ -38,7 +59,7 @@ function M.encodeProfiles(profiles)
   local lines = { "RCHELI_PROFILES|2" }
   local keys = {}
   for key in pairs(profiles) do keys[#keys + 1] = key end
-  table.sort(keys)
+  sortStrings(keys)
 
   for _, key in ipairs(keys) do
     local profile = profiles[key]
@@ -50,9 +71,9 @@ function M.encodeProfiles(profiles)
     }
     for index = 1, 7 do fields[#fields + 1] = profile.teeth[index] end
     for index = 1, #fields do fields[index] = encode(fields[index]) end
-    lines[#lines + 1] = table.concat(fields, "|")
+    lines[#lines + 1] = join(fields, "|")
   end
-  return table.concat(lines, "\n") .. "\n"
+  return join(lines, "\n") .. "\n"
 end
 
 function M.decodeProfiles(content)
@@ -94,9 +115,9 @@ function M.encodeCatalog(entries, version)
       entry.tailCwAngleDeg, entry.tailCcwAngleDeg,
     }
     for index = 1, #fields do fields[index] = encode(fields[index]) end
-    lines[#lines + 1] = table.concat(fields, "|")
+    lines[#lines + 1] = join(fields, "|")
   end
-  return table.concat(lines, "\n") .. "\n"
+  return join(lines, "\n") .. "\n"
 end
 
 function M.decodeCatalog(content)
@@ -114,6 +135,31 @@ function M.decodeCatalog(content)
         tailCwAngleDeg = numberOrNil(fields[6]),
         tailCcwAngleDeg = numberOrNil(fields[7]),
       }
+    end
+  end
+  if not headerSeen then return entries, version, "Invalid preset catalog" end
+  return entries, version, nil
+end
+
+-- Memory-constrained radios only need records whose editable tail limits differ
+-- from the bundled defaults. Avoid retaining one table for every preset.
+function M.decodeCatalogOverrides(content)
+  local entries, version = {}, nil
+  local headerSeen = false
+  for line in string.gmatch(content or "", "[^\r\n]+") do
+    local fields = split(line)
+    if fields[1] == "RCHELI_PRESETS" then
+      headerSeen = tonumber(fields[2]) ~= nil
+      version = decode(fields[3])
+    elseif fields[1] == "R" and headerSeen then
+      for index = 2, #fields do fields[index] = decode(fields[index]) end
+      local cw, ccw = numberOrNil(fields[6]), numberOrNil(fields[7])
+      if cw ~= nil or ccw ~= nil then
+        entries[fields[2]] = {
+          id = fields[2], brand = fields[3], model = fields[4], variant = fields[5],
+          tailCwAngleDeg = cw, tailCcwAngleDeg = ccw,
+        }
+      end
     end
   end
   if not headerSeen then return entries, version, "Invalid preset catalog" end

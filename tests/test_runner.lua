@@ -6,6 +6,7 @@ local angle = load("lib/angle.lua")
 local gear = load("lib/gear.lua")
 local codec = load("lib/codec.lua")
 local catalog = load("lib/catalog.lua")
+local storage = load("lib/storage.lua")
 
 local passed = 0
 local function check(condition, message)
@@ -86,5 +87,22 @@ debug.setmetatable("", nil)
 local noMetatableEncoding = codec.encodeProfiles(profiles)
 debug.setmetatable("", stringMetatable)
 check(type(noMetatableEncoding) == "string", "codec depends on the string method metatable")
+
+-- Memory-constrained EdgeTX builds may omit the optional table library.
+local temporaryPath = os.tmpname()
+local tableLibrary = table
+table = nil
+local noTableEncoding = codec.encodeProfiles(profiles)
+local noTableMerge = catalog.merge({
+  { id = "z", brand = "Z", model = "Z", variant = "", gearOptions = {} },
+  { id = "a", brand = "A", model = "A", variant = "", gearOptions = {} },
+}, {})
+local writeOk = storage.write(temporaryPath, "storage-test")
+local storedContent = storage.read(temporaryPath)
+table = tableLibrary
+os.remove(temporaryPath)
+check(type(noTableEncoding) == "string", "codec depends on the optional table library")
+check(noTableMerge[1].id == "a", "catalog sorting depends on the optional table library")
+check(writeOk and storedContent == "storage-test", "storage depends on the optional table library")
 
 print(string.format("Lua domain tests passed: %d assertions", passed))
