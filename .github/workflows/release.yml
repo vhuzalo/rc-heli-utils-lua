@@ -1,0 +1,63 @@
+name: Release EdgeTX package
+
+on:
+  push:
+    tags:
+      - "v*.*.*"
+
+permissions:
+  contents: write
+
+jobs:
+  test-package-release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v6
+
+      - name: Install test tools
+        run: sudo apt-get update && sudo apt-get install --yes lua5.2 shellcheck zip
+
+      - name: Check release version
+        shell: bash
+        run: |
+          version=$(tr -d '[:space:]' < sdcard/SCRIPTS/RCHELI/VERSION)
+          test "${GITHUB_REF_NAME}" = "v${version}"
+
+      - name: Validate shell scripts
+        run: shellcheck scripts/*.sh tests/*.sh
+
+      - name: Validate Lua syntax
+        run: find sdcard tests -name '*.lua' -print0 | xargs -0 -n1 luac5.2 -p
+
+      - name: Run domain tests
+        run: lua5.2 tests/test_runner.lua
+
+      - name: Run TX16S MK3 LVGL UI smoke tests
+        run: lua5.2 tests/ui_smoke.lua
+
+      - name: Test deploy and packaging scripts
+        run: ./tests/test_scripts.sh
+
+      - name: Build release package
+        run: ./scripts/package.sh "${GITHUB_REF_NAME}" dist
+
+      - name: Inspect release package
+        shell: bash
+        run: |
+          archive="dist/rc-heli-utils-edgetx-${GITHUB_REF_NAME}.zip"
+          unzip -t "$archive"
+          unzip -Z1 "$archive" | grep -qx 'SCRIPTS/TOOLS/RCHELI.lua'
+          if unzip -Z1 "$archive" | grep -Eq '(profiles|presets)\.dat$'; then
+            echo "Mutable user data found in release archive" >&2
+            exit 1
+          fi
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v3
+        with:
+          generate_release_notes: true
+          fail_on_unmatched_files: true
+          files: |
+            dist/rc-heli-utils-edgetx-${{ github.ref_name }}.zip
+            dist/rc-heli-utils-edgetx-${{ github.ref_name }}.zip.sha256
