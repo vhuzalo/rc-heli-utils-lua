@@ -105,7 +105,7 @@ On color radios, the native LVGL top bar keeps `RC Heli Utils` on the first line
 
 Open `Edit Profile`, change values, and select `Save Profile` to write them to the SD card. Unsaved profile edits are discarded when leaving the screen.
 
-The profile editor groups all drivetrain fields under `Gear ratio`. A single-stage transmission uses the component names `Motor pinion`, `Main gear`, `Front pulley`, and `Tail pulley`; multi-stage transmissions retain their Rotorflight Z1-Z7 notation. Main and tail ratios appear in aligned rows below the component fields and update when the preset, gear option, transmission type, or tooth counts change.
+The profile editor groups all drivetrain fields under `Gear ratio`. A single-stage transmission uses the component names `Motor pinion`, `Main gear`, `Front pulley`, and `Tail pulley`; multi-stage transmissions retain their Rotorflight Z1-Z7 notation. For two-stage transmissions, a `Rotorflight values` section shows the four calculated integer values to enter in the configurator (`Motor pinion`, `Main gear`, `Front pulley`, and `Tail pulley`). Main and tail ratios appear below and update when the preset, gear option, transmission type, or tooth counts change.
 
 Applying a preset initializes blade lengths from the midpoint of its published blade range and copies its current CW/CCW tail defaults. Once created, profile values remain independent from later preset changes.
 

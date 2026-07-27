@@ -37,8 +37,10 @@ if EDGETX_MOUNT_ROOTS="$temp_root/no-card" "$repo_root/scripts/deploy.sh" --dry-
   exit 1
 fi
 
-"$repo_root/scripts/package.sh" v0.1.0 "$temp_root/dist" >/dev/null
-archive="$temp_root/dist/rc-heli-utils-edgetx-v0.1.0.zip"
+version=$(tr -d '[:space:]' < "$repo_root/sdcard/SCRIPTS/RCHELI/VERSION")
+tag="v$version"
+"$repo_root/scripts/package.sh" "$tag" "$temp_root/dist" >/dev/null
+archive="$temp_root/dist/rc-heli-utils-edgetx-$tag.zip"
 [[ -f "$archive" && -f "$archive.sha256" ]]
 unzip -Z1 "$archive" | grep -qx 'SCRIPTS/TOOLS/RCHELI.lua'
 if unzip -Z1 "$archive" | grep -Eq '(profiles|presets)\.dat$'; then

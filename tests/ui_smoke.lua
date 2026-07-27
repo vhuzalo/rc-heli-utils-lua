@@ -98,6 +98,24 @@ assert(staticLabels["Gear ratio"], "profile gear ratio section is missing")
 assert(staticLabels["Motor pinion"] and staticLabels["Main gear"], "single-stage gear names are missing")
 assert(staticLabels["Front pulley"] and staticLabels["Tail pulley"], "single-stage pulley names are missing")
 assert(#ratioValues == 2, "profile main/tail ratio values are missing")
+local transmissionChoice = nil
+for _, child in ipairs(currentPage.children or {}) do
+  if child.type == "choice" and child.values[1] == "Single stage" then transmissionChoice = child end
+end
+assert(transmissionChoice, "profile transmission choice is missing")
+transmissionChoice.set(2)
+assert(findChild("label", "Rotorflight values"), "two-stage Rotorflight values are missing")
+for _, child in ipairs(currentPage.children or {}) do
+  if child.type == "numberEdit" and child.y > transmissionChoice.y then child.set(child.get()) end
+end
+local rotorflightValueCount = 0
+for _, child in ipairs(currentPage.children or {}) do
+  if child.type == "label" and type(child.text) == "function" then
+    local value = child.text()
+    if string.match(value, "^%d+$") then rotorflightValueCount = rotorflightValueCount + 1 end
+  end
+end
+assert(rotorflightValueCount == 4, "two-stage Rotorflight fields are incomplete")
 findChild("button", "Save Profile").press()
 local savedHeader = subtitle()
 assert(savedHeader == expectedPresetName,

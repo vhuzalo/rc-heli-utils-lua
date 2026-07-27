@@ -491,6 +491,26 @@ showProfile = function(reset)
     y = y + 58
   end
 
+  if profile.gearType ~= "singleStage" then
+    addLabel(children, 25, y + 8, "Rotorflight values", 730, MIDSIZE or 0)
+    y = y + 52
+    local rotorflightFields = {
+      { "Motor pinion", "motorPinion" },
+      { "Main gear", "mainGear" },
+      { "Front pulley", "frontPulley" },
+      { "Tail pulley", "tailPulley" },
+    }
+    for _, field in ipairs(rotorflightFields) do
+      local resultKey = field[2]
+      addLabel(children, 25, y + 10, field[1], 250, BOLD or 0)
+      addLabel(children, 285, y + 10, function()
+        local result = gear.calculate(profile.gearType, profile.teeth)
+        return result and tostring(result[resultKey]) or "Not available"
+      end, 470, MIDSIZE or 0)
+      y = y + 52
+    end
+  end
+
   addLabel(children, 25, y + 10, "Main ratio", 250, BOLD or 0)
   addLabel(children, 285, y + 10, function()
     local result = gear.calculate(profile.gearType, profile.teeth)

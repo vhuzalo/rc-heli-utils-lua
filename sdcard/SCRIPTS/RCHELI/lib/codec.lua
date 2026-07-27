@@ -63,14 +63,14 @@ function M.encodeProfiles(profiles)
 
   for _, key in ipairs(keys) do
     local profile = profiles[key]
-    local fields = {
-      "P", key, profile.modelName, profile.presetId, profile.unit,
-      profile.mainBladeLengthMm, profile.tailBladeLengthMm,
-      profile.tailCwAngleDeg, profile.tailCcwAngleDeg,
-      profile.gearType, profile.gearOptionIndex,
-    }
-    for index = 1, 7 do fields[#fields + 1] = profile.teeth[index] end
-    for index = 1, #fields do fields[index] = encode(fields[index]) end
+    local fields = {}
+    fields[1], fields[2], fields[3] = "P", key, profile.modelName
+    fields[4], fields[5] = profile.presetId, profile.unit
+    fields[6], fields[7] = profile.mainBladeLengthMm, profile.tailBladeLengthMm
+    fields[8], fields[9] = profile.tailCwAngleDeg, profile.tailCcwAngleDeg
+    fields[10], fields[11] = profile.gearType, profile.gearOptionIndex
+    for index = 1, 7 do fields[11 + index] = profile.teeth[index] end
+    for index = 1, 18 do fields[index] = encode(fields[index]) end
     lines[#lines + 1] = join(fields, "|")
   end
   return join(lines, "\n") .. "\n"
@@ -110,11 +110,11 @@ end
 function M.encodeCatalog(entries, version)
   local lines = { "RCHELI_PRESETS|2|" .. encode(version or "") }
   for _, entry in ipairs(entries) do
-    local fields = {
-      "R", entry.id, entry.brand, entry.model, entry.variant,
-      entry.tailCwAngleDeg, entry.tailCcwAngleDeg,
-    }
-    for index = 1, #fields do fields[index] = encode(fields[index]) end
+    local fields = {}
+    fields[1], fields[2], fields[3] = "R", entry.id, entry.brand
+    fields[4], fields[5] = entry.model, entry.variant
+    fields[6], fields[7] = entry.tailCwAngleDeg, entry.tailCcwAngleDeg
+    for index = 1, 7 do fields[index] = encode(fields[index]) end
     lines[#lines + 1] = join(fields, "|")
   end
   return join(lines, "\n") .. "\n"

@@ -40,6 +40,11 @@ for _, case in ipairs(cases) do
   near(result.mainRatio, case[3], 0.001)
   near(result.tailRatio, case[4], 0.001)
 end
+local type1Rotorflight = assert(gear.calculate("twoStageType1", { 21, 56, 18, 68, 34, 26 }))
+check(type1Rotorflight.motorPinion == 378, "two-stage motor pinion value is incorrect")
+check(type1Rotorflight.mainGear == 3808, "two-stage main gear value is incorrect")
+check(type1Rotorflight.frontPulley == 2312, "two-stage front pulley value is incorrect")
+check(type1Rotorflight.tailPulley == 468, "two-stage tail pulley value is incorrect")
 check(gear.calculate("singleStage", { 0, 100, 10, 10 }) == nil, "invalid teeth were accepted")
 
 local profiles = {
@@ -57,6 +62,19 @@ local decoded = decodedProfiles["models/heli.yml"]
 check(decoded.modelName == "Heli|One", "escaped profile name was not restored")
 near(decoded.tailCwAngleDeg, 31.2, 0.001)
 check(decoded.teeth[1] == 11 and decoded.teeth[4] == 21, "teeth were not restored")
+local twoStageProfiles = {
+  ["models/raw700.yml"] = {
+    modelKey = "models/raw700.yml", modelName = "SAB RAW 700", presetId = "sab-raw-700", unit = "metric",
+    mainBladeLengthMm = 700, tailBladeLengthMm = 105,
+    tailCwAngleDeg = nil, tailCcwAngleDeg = nil,
+    gearType = "twoStageType1", gearOptionIndex = 1,
+    teeth = { 21, 56, 18, 69, 34, 26 },
+  },
+}
+local decodedTwoStage = assert(codec.decodeProfiles(codec.encodeProfiles(twoStageProfiles)))["models/raw700.yml"]
+for index, expected in ipairs(twoStageProfiles["models/raw700.yml"].teeth) do
+  check(decodedTwoStage.teeth[index] == expected, "two-stage Z" .. index .. " was not restored")
+end
 local _, invalidProfileError = codec.decodeProfiles("bad data")
 check(invalidProfileError ~= nil, "invalid profile data was accepted")
 

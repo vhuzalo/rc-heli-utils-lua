@@ -391,6 +391,22 @@ showProfile = function(reset, selected)
     items[#items + 1] = numberItem(gearFieldLabel(profile.gearType, index), function() return profile.teeth[toothIndex] or 1 end,
       function(value) profile.teeth[toothIndex] = value end, function(value) return tostring(value) .. "T" end, 1, 1, 999)
   end
+  if profile.gearType ~= "singleStage" then
+    items[#items + 1] = action("Rotorflight values", nil, function() return "" end)
+    local rotorflightFields = {
+      { "Motor pinion", "motorPinion" },
+      { "Main gear", "mainGear" },
+      { "Front pulley", "frontPulley" },
+      { "Tail pulley", "tailPulley" },
+    }
+    for _, field in ipairs(rotorflightFields) do
+      local resultKey = field[2]
+      items[#items + 1] = action(field[1], nil, function()
+        local result = gear.calculate(profile.gearType, profile.teeth)
+        return result and tostring(result[resultKey]) or "N/A"
+      end)
+    end
+  end
   items[#items + 1] = action("Main ratio", nil, function()
     local result = gear.calculate(profile.gearType, profile.teeth)
     return result and string.format("%.3f:1", result.mainRatio) or "N/A"
